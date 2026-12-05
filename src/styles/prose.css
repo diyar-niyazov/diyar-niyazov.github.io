@@ -1,0 +1,190 @@
+/* Post bodies. One blank line between blocks, two above headings. */
+
+.prose > * + * {
+  margin-top: var(--lh);
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin-top: calc(var(--lh) * 2);
+}
+.prose h3,
+.prose h4 {
+  color: var(--fg-2);
+}
+
+.prose p {
+  overflow-wrap: break-word;
+}
+
+.prose em {
+  font-style: italic;
+}
+
+.prose code {
+  font-family: inherit;
+  font-size: 1em;
+}
+.prose :not(pre) > code {
+  color: var(--code);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 2ch;
+}
+.prose ul {
+  list-style: none;
+}
+.prose ul > li::before {
+  content: '-';
+  display: inline-block;
+  width: 2ch;
+  margin-left: -2ch;
+  color: var(--dim);
+}
+.prose ol {
+  padding-left: 3ch;
+}
+.prose ol > li::marker {
+  color: var(--dim);
+}
+.prose li > ul,
+.prose li > ol,
+.prose li > p + p {
+  margin-top: 0;
+}
+
+.prose blockquote {
+  padding-left: calc(2ch - 1px);
+  border-left: 1px solid var(--rule);
+  color: var(--fg-2);
+}
+.prose blockquote > * + * {
+  margin-top: var(--lh);
+}
+
+.prose img {
+  display: block;
+  max-width: var(--wide);
+  height: auto;
+}
+.prose .carousel-wrap {
+  width: var(--wide);
+}
+
+/* Carousel: images scroll-snap sideways; carousel.ts adds the wrapper and prev/next controls. */
+.prose .carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border: 1px solid var(--rule);
+}
+.prose .carousel::-webkit-scrollbar {
+  display: none;
+}
+.prose .carousel:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.prose .carousel img {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  max-width: none;
+  width: 100%;
+}
+.carousel-nav {
+  display: flex;
+  justify-content: space-between;
+  height: var(--lh);
+  line-height: var(--lh);
+}
+.carousel-nav span {
+  color: var(--dim);
+}
+.carousel-nav button {
+  font: inherit;
+  line-height: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+.carousel-nav button:hover:not(:disabled) {
+  color: var(--carnelian);
+}
+.carousel-nav button:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+
+.prose table {
+  border-collapse: collapse;
+  width: round(down, 100%, 1ch);
+}
+.prose th,
+.prose td {
+  padding: calc(var(--lh) / 2 - 1px) calc(1ch - 1px);
+  border: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+sup,
+sub {
+  line-height: 0;
+}
+
+/* Callouts: > [!note] Title */
+.prose .callout {
+  padding-left: calc(2ch - 1px);
+  border-left: 1px solid var(--rule);
+  color: var(--fg);
+}
+.prose .callout > * + * {
+  margin-top: var(--lh);
+}
+.prose .callout > .callout-title {
+  font-weight: 700;
+}
+.prose .callout > .callout-title + * {
+  margin-top: 0;
+}
+.prose :is(.callout-warning, .callout-danger, .callout-caution, .callout-bug, .callout-failure) > .callout-title {
+  color: var(--error);
+}
+
+/* Footnotes: listed under a "notes ──────" heading. */
+.prose .footnotes {
+  margin-top: calc(var(--lh) * 2);
+}
+.prose .footnotes .section-heading {
+  margin-top: 0;
+}
+.prose .footnotes ol {
+  margin-top: var(--lh);
+}
+.prose .footnotes p {
+  margin: 0;
+}
+.prose [data-footnote-ref] {
+  text-decoration: none;
+}
+
+/* Math */
+.prose .katex {
+  font-size: 1em;
+}
+.prose .katex-display {
+  display: block;
+  margin: var(--lh) 0 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.prose .katex-display > .katex {
+  white-space: nowrap;
+}

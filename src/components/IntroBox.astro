@@ -1,0 +1,21 @@
+---
+import { site } from '../site';
+---
+
+<header class="intro">
+  <h1 class="intro-name">{site.name}</h1>
+  <p class="intro-tagline">{site.tagline}</p>
+</header>
+
+<style>
+  /* Square box with a periwinkle border. Padding is reduced by the border width so the text stays on the grid. */
+  .intro {
+    width: fit-content;
+    max-width: 100%;
+    padding: calc(var(--lh) / 2 - 1px) calc(2ch - 1px);
+    border: 1px solid var(--accent);
+  }
+  .intro-tagline {
+    color: var(--fg-2);
+  }
+</style>

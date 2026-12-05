@@ -1,0 +1,9 @@
+{
+  "attachmentFolderPath": "attachments",
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "root",
+  "propertiesInDocument": "visible",
+  "vimMode": true
+}

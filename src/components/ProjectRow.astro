@@ -1,0 +1,50 @@
+---
+import type { Project } from '../data/projects';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+---
+
+<li class="row project-row">
+  <span><a href={project.demo ?? project.href}>{project.name}</a></span>
+  <span class="row-desc">
+    {project.description}
+  </span>
+  <span class="row-date">{project.date}</span>
+</li>
+
+<style>
+  /* The rows share three columns sized to their longest entries (see .rows:has(> .project-row) in global.css),
+     so the page is only as wide as the widest row needs. */
+  .project-row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .project-row > :first-child {
+    padding-right: 2ch;
+  }
+  .row-date {
+    padding-left: 2ch;
+    color: var(--dim);
+    text-align: right;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .project-row {
+      grid-column: auto;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .project-row > :first-child {
+      padding-right: 0;
+    }
+    .project-row .row-date {
+      padding-left: 2ch;
+      text-align: left;
+    }
+    .project-row .row-desc {
+      padding-left: 2ch;
+    }
+  }
+</style>

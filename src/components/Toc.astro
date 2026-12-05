@@ -1,0 +1,39 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+{
+  headings.length > 0 && (
+    <nav class="toc" aria-labelledby="toc-title">
+      <p id="toc-title" class="dim">
+        contents
+      </p>
+      <ul class="toc-list">
+        {headings.map((h) => (
+          <li class:list={[h.depth === 3 && 'toc-sub']}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .toc {
+    margin-bottom: calc(var(--lh) * 2);
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 2ch;
+  }
+  .toc-sub {
+    padding-left: 2ch;
+  }
+</style>

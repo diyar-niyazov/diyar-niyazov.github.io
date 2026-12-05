@@ -1,0 +1,437 @@
+---
+// Footer: a pixel-art ice-fishing scene (sprite sheets built by scripts/pixel-scene.py).
+// Tux was originally created by Larry Ewing (lewing@isc.tamu.edu) using The GIMP.
+//  - background: one image per time of day (night, dawn, day, dusk), picked from the visitor's local time
+//  - foreground: the idle sprite sheet of real frames played with CSS steps()
+//  - 404 page only: a speech bubble above the penguin types out the 404 line
+// (The catch animations and quotes are backed up, gitignored, in backup/tux/.)
+import scene from '../data/scene.json';
+import { tuxNotFoundMessages } from '../data/tux';
+
+interface Props {
+  /** 404 page: say the 404 line and keep it. */
+  notFound?: boolean;
+}
+const { notFound = false } = Astro.props;
+
+const { width, height, scale, tileWidth, tile, sky, meteor, idle, head } = scene;
+const pct = (n: number, of: number) => `${(100 * n) / of}%`;
+// On-screen sizes, as plain pixel values: full scale on desktop, half on phones (see sizeCss).
+const sizes = (s: number) => `--w:${width * s}px;--tile-w:${tileWidth * s}px;--h:${height * s}px`;
+const sizeCss = `.tux-stage{${sizes(scale)}}@media (max-width:640px){.tux-stage{${sizes(scale / 2)}}}`;
+const vars = [
+  `--tile-n:${tile.frames}`,
+  `--tile-t:${tile.frames / tile.fps}s`,
+  `--sky-n:${sky.frames}`,
+  `--sky-t:${sky.frames / sky.fps}s`,
+  `--meteor-n:${meteor.frames}`,
+  `--idle-n:${idle.frames}`,
+  `--idle-t:${idle.frames / idle.fps}s`,
+  `--head-x:${pct(head.x, width)}`,
+  `--hat-top:${pct(head.hatTop, height)}`,
+].join(';');
+// The shooting star's keyframes are written here with literal numbers: a timing function inside
+// @keyframes can't use var() or calc(), and without whole-frame steps the sprite sheet slides.
+// Positions are percentages so they hold at any scale: frame k of n sits at k / (n - 1) * 100%.
+const meteorKeyframes = `@keyframes tux-meteor {
+  0%, 90% { background-position: 0% 0%; animation-timing-function: steps(1, end); }
+  90.01% { background-position: 0% ${100 / (meteor.frames - 1)}%; animation-timing-function: steps(${meteor.frames - 1}, jump-none); }
+  96% { background-position: 0% 100%; animation-timing-function: steps(1, end); }
+  96.01%, 100% { background-position: 0% 0%; }
+}`;
+const first = notFound ? tuxNotFoundMessages[0] : '';
+---
+
+<footer class:list={["tux", { talks: notFound }]} data-time="night" data-not-found={notFound ? JSON.stringify(tuxNotFoundMessages) : undefined}>
+  {notFound && <p class="visually-hidden tux-live">{first}</p>}
+  <div class="tux-stage" style={vars}>
+    <span class="tux-sky" aria-hidden="true"></span>
+    <span class="tux-meteor" aria-hidden="true"></span>
+    <span class="tux-clouds-far" aria-hidden="true"></span>
+    <span class="tux-clouds" aria-hidden="true"></span>
+    <span class="tux-tile" aria-hidden="true"></span>
+    <span class="tux-glint" aria-hidden="true"></span>
+    <div class="tux-scene" role="img" aria-label="Tux, the Linux penguin, ice fishing.">
+      <span class="tux-front" aria-hidden="true"></span>
+      <span class="tux-fg" aria-hidden="true"></span>
+      <span class="tux-hover" aria-hidden="true"></span>
+      <p class="tux-credit">Tux by Larry Ewing</p>
+      {notFound && <span class="tux-bubble" aria-hidden="true"><span class="tux-typed">{first}</span><span class="tux-rest"></span></span>}
+    </div>
+  </div>
+</footer>
+
+<script is:inline>
+  // Runs before first paint: pick the sky for the visitor's local time (preview with ?time=night|dawn|day|dusk).
+  (() => {
+    const h = new Date().getHours();
+    const f = new URLSearchParams(location.search).get('time');
+    document.querySelector('.tux').dataset.time =
+      f && /^(night|dawn|day|dusk)$/.test(f) ? f : h >= 21 || h < 5 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk';
+  })();
+</script>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.tux');
+  if (root) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // The sky's time of day is set by the inline script right after the footer (so the right images
+    // are the first ones fetched); here it just stays current if the page is left open.
+    const timeOfDay = (hour: number) =>
+      hour >= 21 || hour < 5 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
+    const forced = new URLSearchParams(location.search).get('time');
+    const setTime = () => {
+      root.dataset.time = forced && /^(night|dawn|day|dusk)$/.test(forced) ? forced : timeOfDay(new Date().getHours());
+    };
+    window.setInterval(setTime, 5 * 60 * 1000);
+
+    // 404 page: he types out the 404 line once, when the footer scrolls into view.
+    const lostLines: string[] = JSON.parse(root.dataset.notFound ?? '[]');
+    const typed = root.querySelector<HTMLElement>('.tux-typed');
+    const rest = root.querySelector<HTMLElement>('.tux-rest');
+    const live = root.querySelector<HTMLElement>('.tux-live');
+    if (lostLines.length && typed && rest && live) {
+      const text = lostLines[0];
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        live.setAttribute('aria-live', 'polite');
+        live.textContent = text;
+        if (reduceMotion.matches) {
+          typed.textContent = text;
+          rest.textContent = '';
+          return;
+        }
+        // The whole message is laid out from the start (the untyped part is invisible), so every
+        // word is already on its final line when it begins to appear.
+        const chars = [...text];
+        let n = 0;
+        typed.textContent = '';
+        rest.textContent = text;
+        const typing = window.setInterval(() => {
+          n += 1;
+          typed.textContent = chars.slice(0, n).join('');
+          rest.textContent = chars.slice(n).join('');
+          if (n >= chars.length) window.clearInterval(typing);
+        }, 45);
+      });
+      observer.observe(root);
+    }
+  }
+</script>
+
+<Fragment set:html={`<style>${sizeCss}${meteorKeyframes}</style>`} />
+
+<style>
+  /* Full page width (outside the text column), right below the content, with just enough room
+     above for the speech bubble. */
+  .tux {
+    /* The room above is padding, and the top margin is auto: body is a full-height flex column, so on
+       short pages (few posts) the footer sinks to the bottom of the window, and on long pages it
+       just follows the content. */
+    margin: auto calc(-1 * var(--gutter)) 0;
+  }
+  /* Room above for the speech bubble: only the 404 page has one, so everywhere else the footer sits as high as it can. */
+  .tux.talks {
+    padding-top: calc(var(--lh) * 3 + 8px);
+  }
+  @media (max-width: 640px) {
+    .tux.talks {
+      padding-top: calc(var(--lh) * 3 + 12px);   /* room for the small phone bubble (up to 3 lines) */
+    }
+  }
+
+  /* A strip as tall as the scene. Everything is anchored to its right edge, so the penguin is
+     always bottom-right; the landscape tile repeats leftwards to fill any width without gaps. */
+  .tux-stage {
+    position: relative;
+    isolation: isolate;            /* the layers' z-indexes below stay inside the strip */
+    height: var(--h);
+    overflow-x: clip;
+  }
+
+  .tux-sky,
+  .tux-meteor,
+  .tux-clouds-far,
+  .tux-clouds,
+  .tux-tile,
+  .tux-glint,
+  .tux-front,
+  .tux-fg {
+    position: absolute;
+    bottom: 0;
+    height: var(--h);
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+  }
+
+  /* Back to front. Set explicitly: going by source order alone, iOS Safari can draw the animated
+     layers out of order (mountains ending up behind the sky's haze). */
+  .tux-sky { z-index: 0; }
+  .tux-meteor { z-index: 1; }
+  .tux-clouds-far { z-index: 2; }
+  .tux-clouds { z-index: 3; }
+  .tux-tile { z-index: 4; }
+  .tux-glint { z-index: 5; }
+  .tux-scene { z-index: 6; }
+
+  /* glow, sun / moon: pinned with the penguin, behind the landscape */
+  .tux-sky {
+    right: 0;
+    width: var(--w);
+    background-image: url('/scene/sky-night.png');
+    /* frames are stacked vertically; step through them */
+    background-size: 100% calc(var(--sky-n) * 100%);
+    animation: tux-sky-frames var(--sky-t) steps(var(--sky-n), jump-none) infinite;
+  }
+  /* Vertical sprite sheets, set up like the penguin's (which iOS Safari animates correctly):
+     sheet height as a percentage of the strip, both position axes as percentages. */
+  @keyframes tux-sky-frames {
+    from {
+      background-position: 0% 0%;
+    }
+    to {
+      background-position: 0% 100%;   /* the last frame */
+    }
+  }
+
+  /* the sun's reflection on the ice (dawn and dusk): pinned like the sky, but above the ice sheet */
+  .tux-glint {
+    right: 0;
+    width: var(--w);
+    background-image: url('/scene/glint-night.png');
+    background-size: 100% calc(var(--sky-n) * 100%);
+    animation: tux-sky-frames var(--sky-t) steps(var(--sky-n), jump-none) infinite;
+  }
+  .tux[data-time='dawn'] .tux-glint {
+    background-image: url('/scene/glint-dawn.png');
+  }
+  .tux[data-time='day'] .tux-glint {
+    background-image: url('/scene/glint-day.png');
+  }
+  .tux[data-time='dusk'] .tux-glint {
+    background-image: url('/scene/glint-dusk.png');
+  }
+
+  /* a shooting star now and then (night only) */
+  .tux-meteor {
+    right: 0;
+    width: var(--w);
+    display: none;
+    background-image: url('/scene/meteor.png');
+    background-size: 100% calc(var(--meteor-n) * 100%);
+    animation: tux-meteor 13s infinite;
+  }
+  .tux[data-time='night'] .tux-meteor {
+    display: block;
+  }
+  /* overcast days: two cloud layers drift sideways one pixel at a time, the far one slower */
+  .tux-clouds,
+  .tux-clouds-far {
+    left: 0;
+    right: 0;
+    display: none;
+    background-repeat: repeat-x;
+    background-size: var(--tile-w) var(--h);
+  }
+  .tux-clouds-far {
+    background-image: url('/scene/clouds-far.png');
+    animation: tux-drift 260s steps(340) infinite;
+  }
+  .tux-clouds {
+    background-image: url('/scene/clouds.png');
+    animation: tux-drift 110s steps(340) infinite;
+  }
+  .tux[data-time='day'] .tux-clouds,
+  .tux[data-time='day'] .tux-clouds-far {
+    display: block;
+  }
+  @keyframes tux-drift {
+    from {
+      background-position-x: 0;
+    }
+    to {
+      background-position-x: var(--tile-w);
+    }
+  }
+  .tux[data-time='dawn'] .tux-sky {
+    background-image: url('/scene/sky-dawn.png');
+  }
+  .tux[data-time='day'] .tux-sky {
+    background-image: url('/scene/sky-day.png');
+  }
+  .tux[data-time='dusk'] .tux-sky {
+    background-image: url('/scene/sky-dusk.png');
+  }
+
+  /* the seamless landscape strip, repeated across the full width */
+  .tux-tile {
+    left: 0;
+    right: 0;
+    background-image: url('/scene/tile-night.png');
+    background-repeat: repeat-x;
+    background-size: var(--tile-w) calc(var(--tile-n) * 100%);
+    background-position: 100% 0%;   /* right-aligned, first frame */
+    animation: tux-tile-frames var(--tile-t) steps(var(--tile-n), jump-none) infinite;
+  }
+  @keyframes tux-tile-frames {
+    from {
+      background-position: 100% 0%;
+    }
+    to {
+      background-position: 100% 100%;   /* the last frame */
+    }
+  }
+  .tux[data-time='dawn'] .tux-tile {
+    background-image: url('/scene/tile-dawn.png');
+  }
+  .tux[data-time='day'] .tux-tile {
+    background-image: url('/scene/tile-day.png');
+  }
+  .tux[data-time='dusk'] .tux-tile {
+    background-image: url('/scene/tile-dusk.png');
+  }
+
+  /* the penguin's corner: hole, tackle box, animation, bubble */
+  .tux-scene {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--w);
+    height: var(--h);
+    margin: 0;
+    padding: 0;
+  }
+  .tux-front,
+  .tux-fg {
+    inset: 0;
+    width: auto;
+  }
+  .tux-front {
+    background-image: url('/scene/front.png');
+    background-size: 100% 100%;
+  }
+
+  /* Sprite sheets: frames side by side, stepped through one whole frame at a time. */
+  .tux-fg {
+    background-image: url('/scene/fg-idle.png');
+    background-size: calc(var(--idle-n) * 100%) 100%;
+    animation: tux-frames var(--idle-t) steps(var(--idle-n), jump-none) infinite;
+  }
+  @keyframes tux-frames {
+    from {
+      background-position: 0% 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+  /* Speech bubble above his head: square lavender box, tail pointing down at him. */
+  .tux-bubble {
+    --tail: 8px;
+    position: absolute;
+    right: calc(100% - var(--head-x) - 3ch - var(--tail));
+    bottom: calc(100% - var(--hat-top) + var(--tail) + 4px);
+    z-index: 1;
+    display: block;
+    width: max-content;
+    max-width: 30ch;               /* every message fits in at most 2 lines on desktop */
+    padding: calc(var(--lh) / 2 - 1px) calc(1ch - 1px);
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    color: var(--fg);
+    text-align: left;
+    text-wrap: balance;
+    pointer-events: none;
+  }
+  .tux-rest {
+    visibility: hidden;
+  }
+  .tux-bubble::before,
+  .tux-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 3ch;
+    border: var(--tail) solid transparent;
+    border-bottom: 0;
+  }
+  .tux-bubble::before {
+    border-top-color: var(--accent);
+  }
+  .tux-bubble::after {
+    margin-top: -1.5px;
+    right: calc(3ch + 1px);
+    border-width: calc(var(--tail) - 1px) calc(var(--tail) - 1px) 0;
+    border-top-color: var(--bg);
+  }
+
+  /* Credit for Tux: centered on him, shown only while the pointer is over him. The hover
+     target is a box around his body (x 255-310 of 345); the credit floats above the whole scene,
+     clear of the background. */
+  .tux-hover {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--head-x) - 8%);
+    width: 16%;
+  }
+  .tux-credit {
+    position: absolute;
+    bottom: calc(100% - var(--hat-top) + 6px);   /* a little above the top of his hat */
+    left: var(--head-x);             /* the penguin's own centre line (from the sprite), same as the speech bubble */
+    transform: translateX(-50%);
+    margin: 0;
+    padding: calc(var(--lh) / 2 - 1px) calc(1ch - 1px);   /* same box as the name box at the top of the page */
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    white-space: nowrap;
+    color: var(--fg-2);
+    line-height: var(--lh);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  /* Bridges the small gap between his hat and the box, so moving the pointer up to the box keeps it open. */
+  .tux-credit::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 8px;
+  }
+  /* The box stays open (and hoverable, so its letters light up and ripple) while the pointer is on him or on it. */
+  .tux-scene:has(.tux-hover:hover, .tux-credit:hover) .tux-credit {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .tux.talks .tux-credit {
+    display: none;                   /* the 404 speech bubble uses this spot */
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tux-sky,
+    .tux-glint,
+    .tux-tile,
+    .tux-clouds,
+    .tux-clouds-far,
+    .tux-meteor,
+    .tux-fg {
+      animation: none;
+    }
+  }
+
+  /* Phones: the scene drops to half size (sizeCss above) so it keeps the wide, low proportions it has on
+     desktop, and the bubble's text shrinks to match the smaller penguin. */
+  @media (max-width: 640px) {
+    .tux-bubble {
+      --tail: 6px;
+      max-width: 26ch;
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
+      padding: 0.25rem calc(1ch - 1px);
+    }
+  }
+</style>

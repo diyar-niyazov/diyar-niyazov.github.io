@@ -1,0 +1,16 @@
+name = "guestbook"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+# Created with: npx wrangler d1 create guestbook   (then paste the database_id here)
+[[d1_databases]]
+binding = "DB"
+database_name = "guestbook"
+database_id = "5f5d915e-30cf-47b7-b9bd-087424395120"
+
+[vars]
+# Browsers allowed to call the API (comma separated).
+ALLOWED_ORIGINS = "https://diyar-niyazov.github.io,http://localhost:4330,http://localhost:4321"
+
+# Secrets (set with `npx wrangler secret put NAME`, never committed):
+#   TURNSTILE_SECRET, RESEND_API_KEY, APPROVE_SECRET, APPROVAL_EMAIL

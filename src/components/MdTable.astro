@@ -1,0 +1,81 @@
+---
+// A one-column table drawn with box characters, like Claude Code renders tables:
+//   ┌────────────┐
+//   │ title      │
+//   ├────────────┤
+//   │ a row      │
+//   ├────────────┤
+//   │ another    │
+//   └────────────┘
+// Rows go in the slot as <MdRow>; each one draws the line above itself. The table is only as wide as its
+// widest row.
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<div class="md-table" role="table" aria-label={title}>
+  <div class="md-line top" aria-hidden="true"><span class="fill"></span></div>
+  <div class="md-row md-head" role="row"><span class="cell" role="columnheader">{title}</span></div>
+  <slot />
+  <div class="md-line bottom" aria-hidden="true"><span class="fill"></span></div>
+</div>
+
+<style is:global>
+  .md-table {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: var(--lh);
+  }
+  .md-row,
+  .md-line {
+    display: flex;
+    color: var(--dim);
+  }
+  .md-row {
+    align-items: baseline;
+    gap: 1ch;
+    color: var(--fg);
+  }
+  /* Side borders: a run of │ clipped to the row height, so they stay unbroken when a row wraps. */
+  .md-row::before,
+  .md-row::after {
+    content: '│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│\A│';
+    white-space: pre;
+    overflow: hidden;
+    align-self: stretch;
+    contain: size;
+    width: 1ch;
+    color: var(--dim);
+  }
+  .md-row > .cell {
+    flex: 1;
+    min-width: 0;
+  }
+  .md-head .cell {
+    font-weight: 700;
+  }
+  /* Horizontal rules: a corner, a run of ─ clipped to the table width, a corner. */
+  .md-line .fill {
+    flex: 1 1 0;
+    width: 0; /* the long run of ─ must not widen the table; it is clipped to the rows' width */
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .md-line .fill::before {
+    content: '────────────────────────────────────────────────────────────────────────────────────────────────────';
+  }
+  .md-line::before { content: '├'; }
+  .md-line::after { content: '┤'; }
+  .md-line.top::before { content: '┌'; }
+  .md-line.top::after { content: '┐'; }
+  .md-line.bottom::before { content: '└'; }
+  .md-line.bottom::after { content: '┘'; }
+  @media (max-width: 640px) {
+    .md-row > .cell {
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

@@ -1,0 +1,10 @@
+---
+interface Props {
+  id?: string;
+  /** Makes the heading text a link, e.g. "writing" → /writing/ */
+  href?: string;
+}
+const { id, href } = Astro.props;
+---
+
+<h2 class="section-heading" id={id}>{href ? <a href={href}><slot /></a> : <slot />}</h2>

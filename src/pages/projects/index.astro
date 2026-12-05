@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import MdTable from '../../components/MdTable.astro';
+import MdRow from '../../components/MdRow.astro';
+import { projects } from '../../data/projects';
+import { site } from '../../site';
+---
+
+<Base title="Projects" description={`Everything ${site.name} has built.`} ogImage="/og/projects.png">
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="visually-hidden">Projects</h1>
+
+  <MdTable title="projects">
+    {
+      projects.map((p) => (
+        <MdRow>
+          <span class="project">
+            <span class="name"><a href={p.demo ?? p.href}>{p.name}</a></span>
+            <span class="row-desc">
+              {p.description}
+            </span>
+            <span class="dim date">{p.date}</span>
+          </span>
+        </MdRow>
+      ))
+    }
+  </MdTable>
+</Base>
+
+<style>
+  .project {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2ch;
+  }
+  .name {
+    flex: none;
+  }
+  .row-desc {
+    flex: 1;
+    min-width: 0;
+  }
+  .date {
+    flex: none;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .project,
+    .row-desc,
+    .date {
+      display: block;
+    }
+  }
+</style>

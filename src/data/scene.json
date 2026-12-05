@@ -1,0 +1,25 @@
+{
+  "width": 345,
+  "height": 80,
+  "scale": 2,
+  "tileWidth": 340,
+  "tile": {
+    "frames": 12,
+    "fps": 4
+  },
+  "sky": {
+    "frames": 8,
+    "fps": 4
+  },
+  "meteor": {
+    "frames": 8
+  },
+  "idle": {
+    "frames": 38,
+    "fps": 12
+  },
+  "head": {
+    "x": 286,
+    "hatTop": 9
+  }
+}

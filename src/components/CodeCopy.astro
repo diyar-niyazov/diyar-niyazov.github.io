@@ -1,0 +1,37 @@
+---
+// Adds a language label to each code block that turns into a copy button on hover/focus.
+---
+
+<script>
+  for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+    pre.replaceWith(wrapper);
+    wrapper.appendChild(pre);
+
+    const lang = pre.dataset.language && pre.dataset.language !== 'plaintext' ? pre.dataset.language : 'text';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-button';
+    button.setAttribute('aria-label', `Copy ${lang} code`);
+    button.innerHTML = '<span class="code-lang"></span><span class="code-copy">copy</span><span class="code-copied">copied</span>';
+    button.querySelector('.code-lang')!.textContent = lang;
+
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText);
+        button.dataset.copied = '';
+        button.setAttribute('aria-label', 'Copied');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          delete button.dataset.copied;
+          button.setAttribute('aria-label', `Copy ${lang} code`);
+        }, 2000);
+      } catch {
+        button.querySelector('.code-copy')!.textContent = 'copy failed';
+      }
+    });
+    wrapper.appendChild(button);
+  }
+</script>

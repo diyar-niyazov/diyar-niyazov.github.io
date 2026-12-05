@@ -1,0 +1,227 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects } from '../../data/projects';
+import { site } from '../../site';
+
+const repo = projects.find((p) => p.name === 'Galaxy Maps')!.href;
+// The demo video on YouTube. Only the ID is needed; the player below is our own.
+const videoId = 'vTDPDL1xQxg';
+const siteUrl = 'https://www.galaxies.wiki/';
+const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+const poster = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+---
+
+<Base
+  title="Galaxy Maps"
+  description="A demo video of Galaxy Maps, my BigRed//Hacks project for exploring the universe."
+>
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="demo-title">Galaxy Maps</h1>
+  <p class="post-link"><a href={repo}>{repo.replace(/^https?:\/\//, '')}</a></p>
+  <p class="row-desc">
+    Explore the Universe, built at BigRed//Hacks. Here's a demo.
+  </p>
+
+  <div class="site-frame wide-media">
+    <iframe
+      src={siteUrl}
+      title="Galaxies wiki"
+      loading="lazy"
+      referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+  </div>
+  <p class="dim hint"><a href={siteUrl}>open galaxies.wiki in its own tab</a></p>
+
+  <div class="player wide-media" id="player" data-video={videoId} data-state="idle">
+    <div class="screen">
+      <img class="poster" src={poster} alt="" width="480" height="360" loading="lazy" />
+      <div id="yt" class="yt"></div>
+      <button type="button" class="cover" id="cover" aria-label="Play video">
+        <span class="cover-label" id="cover-label">▶ play</span>
+      </button>
+    </div>
+    <div class="bar" role="group" aria-label="Video controls">
+      <button type="button" id="toggle" aria-label="Play">play</button>
+      <div
+        class="seek"
+        id="seek"
+        role="slider"
+        tabindex="0"
+        aria-label="Seek"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="fill" id="fill"></div>
+      </div>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <button type="button" id="full" aria-label="Fullscreen">full</button>
+    </div>
+  </div>
+  <p class="dim hint">space play/pause · ← → seek 5s · f fullscreen · <a href={watchUrl}>watch on YouTube</a></p>
+</Base>
+
+<script>
+  import '../../scripts/demos/video-player';
+</script>
+
+<style>
+  .demo-title {
+    margin-top: var(--lh);
+  }
+  .site-frame {
+    margin-top: var(--lh);
+    border: 1px solid var(--accent);
+    background: #000;
+    aspect-ratio: 16 / 10;
+  }
+  .site-frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  /* A periwinkle box like the cube demo's stage and the name box on the home page. */
+  .player {
+    margin-top: var(--lh);
+    border: 1px solid var(--accent);
+    background: #000;
+  }
+  .screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .poster,
+  .screen :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .poster {
+    object-fit: cover;
+    opacity: 0.55;
+  }
+  .player:not([data-state='idle']) .poster {
+    display: none;
+  }
+  /* A transparent button over the video: clicking it plays/pauses and keeps YouTube's own UI out of reach. */
+  .cover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+  }
+  .cover-label {
+    padding: 0 2ch;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    line-height: calc(var(--lh) - 2px);
+    transition: opacity 0.2s;
+  }
+  .cover:hover .cover-label,
+  .cover:focus-visible .cover-label {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  /* While it plays, the label is hidden; it comes back when paused, loading or ended. */
+  .player[data-state='playing'] .cover-label,
+  .player[data-state='buffering'] .cover-label {
+    opacity: 0;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0 1ch;
+    padding: 0 1ch;
+    border-top: 1px solid var(--rule);
+    background: var(--bg);
+    min-height: calc(var(--lh) * 2);
+  }
+  .bar button {
+    min-height: var(--lh);
+    padding: 0 1ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    line-height: calc(var(--lh) - 2px);
+    cursor: pointer;
+  }
+  .bar button:hover,
+  .bar button:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .seek {
+    position: relative;
+    flex: 1;
+    height: var(--lh);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .seek::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 3px;
+    margin-top: -1.5px;
+    background: var(--rule);
+  }
+  .fill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 3px;
+    margin-top: -1.5px;
+    width: 0;
+    background: var(--accent);
+  }
+  .seek:hover .fill,
+  .seek:focus-visible .fill,
+  .seek.dragging .fill {
+    background: var(--carnelian);
+  }
+  .seek:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .time {
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .hint {
+    margin-top: var(--lh);
+  }
+  /* Fullscreen: the box fills the screen, with the controls pinned underneath the video. */
+  .player:fullscreen {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+  }
+  .player:fullscreen .screen {
+    flex: 1;
+    aspect-ratio: auto;
+  }
+  @media (max-width: 640px) {
+    .time {
+      display: none;
+    }
+    .bar button {
+      min-height: calc(var(--lh) * 1.5);
+    }
+  }
+</style>

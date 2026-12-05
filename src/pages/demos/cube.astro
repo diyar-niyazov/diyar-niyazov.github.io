@@ -1,0 +1,158 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { projects } from '../../data/projects';
+import { site } from '../../site';
+
+const repo = projects.find((p) => p.name === 'Interactive 3D Cube')!.href;
+
+// On-screen buttons for phones: each one sends the same key code the keyboard would.
+const colors = [
+  ['Digit1', '#ff0000', 'red'],
+  ['Digit2', '#ffc800', 'orange'],
+  ['Digit3', '#ffff00', 'yellow'],
+  ['Digit4', '#00ff00', 'green'],
+  ['Digit5', '#0000ff', 'blue'],
+  ['Digit6', '#ff00ff', 'magenta'],
+  ['Digit7', '#ffafaf', 'pink'],
+  ['Digit8', '#404040', 'dark gray'],
+  ['Digit9', '#c0c0c0', 'light gray'],
+  ['Digit0', '#ffffff', 'white'],
+];
+---
+
+<Base
+  title="Interactive 3D Cube"
+  description="A wireframe cube that spins in 3D, running live in your browser. Ported from a Java Swing project."
+>
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="demo-title">Interactive 3D Cube</h1>
+  <p class="post-link"><a href={repo}>{repo.replace(/^https?:\/\//, '')}</a></p>
+  <p class="row-desc">
+    A wireframe cube drawn with nothing but eight points, some trig and <code>drawLine</code>. This is a browser port of
+    my Java Swing version; the math is the same.
+  </p>
+
+  <div class="stage">
+    <canvas id="cube" aria-label="A green wireframe cube spinning in 3D" role="img"></canvas>
+  </div>
+
+  <div class="pad" role="group" aria-label="Controls">
+    <button type="button" data-key="ArrowLeft" aria-label="Spin left">←</button>
+    <button type="button" data-key="ArrowRight" aria-label="Spin right">→</button>
+    <button type="button" data-key="ArrowUp" aria-label="Spin up">↑</button>
+    <button type="button" data-key="ArrowDown" aria-label="Spin down">↓</button>
+    <button type="button" data-key="Space">pause</button>
+    <button type="button" data-key="Comma" aria-label="Slow down">slower</button>
+    <button type="button" data-key="Period" aria-label="Speed up">faster</button>
+    <button type="button" data-key="KeyW" aria-label="Camera closer">closer</button>
+    <button type="button" data-key="KeyS" aria-label="Camera farther">farther</button>
+    <button type="button" data-key="Equal">points</button>
+    <button type="button" data-key="Minus">no points</button>
+  </div>
+  <div class="swatches" role="group" aria-label="Line color">
+    {
+      colors.map(([key, color, name]) => (
+        <button type="button" data-key={key} aria-label={name} style={`--c:${color}`} />
+      ))
+    }
+  </div>
+
+  <SectionHeading id="controls">controls</SectionHeading>
+  <ul class="rows">
+    <li class="row"><span class="row-key">← →</span><span class="row-desc">Spin left or right. Press the opposite arrow to stop.</span></li>
+    <li class="row"><span class="row-key">↑ ↓</span><span class="row-desc">Spin up or down. Press the opposite arrow to stop.</span></li>
+    <li class="row"><span class="row-key">Space</span><span class="row-desc">Pause or resume</span></li>
+    <li class="row"><span class="row-key">, .</span><span class="row-desc">Slow down or speed up</span></li>
+    <li class="row"><span class="row-key">W S</span><span class="row-desc">Move the camera closer or farther away</span></li>
+    <li class="row"><span class="row-key">1 to 0</span><span class="row-desc">Line color: red, orange, yellow, green, blue, magenta, pink, dark gray, light gray, white</span></li>
+    <li class="row"><span class="row-key">= -</span><span class="row-desc">Show or hide the corner points</span></li>
+  </ul>
+
+  <SectionHeading id="how">how it works</SectionHeading>
+  <p class="row-desc">
+    About 60 times a second the cube's eight corners are rotated around the X and Y axes with the standard rotation
+    matrices. Each point is then projected onto the screen by dividing its x and y by its distance from the camera
+    (<code>x / (z + d)</code>), which is what makes the far side look smaller. The 12 edges are drawn as lines between
+    the results.
+  </p>
+</Base>
+
+<script>
+  import '../../scripts/demos/cube';
+</script>
+
+<style>
+  .demo-title {
+    margin-top: var(--lh);
+  }
+  code {
+    color: var(--code);
+  }
+  /* The canvas is a square box with a periwinkle border, like the name box on the home page. */
+  .stage {
+    width: min(100%, calc(560px + 2px));
+    margin-top: var(--lh);
+    border: 1px solid var(--accent);
+    line-height: 0;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    background: #000;
+  }
+  .pad,
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1ch;
+    margin-top: var(--lh);
+  }
+  .swatches {
+    margin-top: 0;
+    gap: 0 0.5ch;
+  }
+  button {
+    min-height: var(--lh);
+    padding: 0 1ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    line-height: calc(var(--lh) - 2px);
+    cursor: pointer;
+  }
+  button:hover,
+  button:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .swatches button {
+    width: 3ch;
+    padding: 0;
+    background: var(--c);
+  }
+  .swatches button:hover,
+  .swatches button:focus-visible {
+    background: var(--c);
+    border-color: var(--fg);
+  }
+  @media (pointer: coarse) {
+    .pad,
+    .swatches {
+      row-gap: calc(var(--lh) / 2);
+    }
+    .swatches {
+      margin-top: calc(var(--lh) / 2);
+    }
+    button {
+      min-height: calc(var(--lh) * 2);
+      line-height: calc(var(--lh) * 2 - 2px);
+    }
+    .swatches button {
+      width: 4ch;
+    }
+  }
+</style>
