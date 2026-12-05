@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { projects } from '../../data/projects';
+import { site } from '../../site';
+
+const repo = projects.find((p) => p.name === 'Flappy Bird Clone')!.href;
+---
+
+<Base
+  title="Flappy Bird Clone"
+  description="A Flappy Bird clone you can play in your browser. Ported from a Java Swing project."
+>
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="demo-title">Flappy Bird Clone</h1>
+  <p class="post-link"><a href={repo}>{repo.replace(/^https?:\/\//, '')}</a></p>
+  <p class="row-desc">
+    Tap to flap. This is a browser port of my Java Swing version, with the same physics.
+  </p>
+
+  <div class="stage">
+    <canvas id="flappy" aria-label="Flappy Bird game. Click, tap, or press Space to flap."></canvas>
+  </div>
+  <p class="bar"><button type="button" id="sound" aria-pressed="true">sound: on</button></p>
+
+  <SectionHeading id="controls">controls</SectionHeading>
+  <ul class="rows">
+    <li class="row"><span class="row-key">click / tap</span><span class="row-desc">Flap, or start a new game</span></li>
+    <li class="row"><span class="row-key">Space, ↑</span><span class="row-desc">Same as a click</span></li>
+  </ul>
+  <p class="row-desc credit">Sprites and sounds are from the original game, as used in the Java project.</p>
+</Base>
+
+<script>
+  import '../../scripts/demos/flappy-bird';
+</script>
+
+<style>
+  .demo-title { margin-top: var(--lh); }
+  .stage {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: var(--lh);
+    border: 1px solid var(--accent);
+    line-height: 0;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    image-rendering: pixelated;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .bar { margin-top: var(--lh); }
+  .credit { margin-top: var(--lh); }
+  button {
+    padding: 0 1ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover, button:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+</style>

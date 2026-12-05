@@ -1,0 +1,110 @@
+---
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/jetbrains-mono/wght-italic.css';
+import fontLatin from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import Tux from '../components/Tux.astro';
+import { site } from '../site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Path of the social preview image, e.g. /og/why-agents-loop.png */
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  /** 404 page: the penguin opens with a 404 line. */
+  notFound?: boolean;
+  /** Structured data for search engines (schema.org JSON-LD). */
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = site.description,
+  ogImage = '/og/index.png',
+  ogType = 'website',
+  notFound = false,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} — ${site.name}` : site.name;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL(ogImage, Astro.site);
+const goatcounter = import.meta.env.PROD && site.goatcounter;
+// "<" escaped so the JSON can never close the script tag early.
+const jsonLdText = jsonLd && JSON.stringify({ '@context': 'https://schema.org', ...jsonLd }).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#131318" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="generator" content={Astro.generator} />
+    {notFound && <meta name="robots" content="noindex" />}
+    {site.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
+
+    <link rel="preload" href={fontLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name}: writing`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
+
+    <slot name="head" />
+
+    {
+      goatcounter && (
+        <script
+          is:inline
+          data-goatcounter={`https://${site.goatcounter}.goatcounter.com/count`}
+          async
+          src="https://gc.zgo.at/count.v4.js"
+          integrity="sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+"
+          crossorigin="anonymous"
+        />
+      )
+    }
+  </head>
+  <body>
+    <div class="page">
+      <main>
+        <slot />
+      </main>
+    </div>
+    <Tux notFound={notFound} />
+
+    <script>
+      import '../scripts/wide-media';
+      import '../scripts/carousel';
+      import '../scripts/media-snap';
+      import '../scripts/letter-hover';
+      import '../scripts/letter-ripple';
+      import '../scripts/grid-canvas';
+    </script>
+    {
+      import.meta.env.DEV && (
+        <script>
+          if (new URLSearchParams(location.search).has('grid')) document.documentElement.classList.add('debug');
+        </script>
+      )
+    }
+  </body>
+</html>

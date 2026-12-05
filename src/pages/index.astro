@@ -1,0 +1,135 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EmailDialog from '../components/EmailDialog.astro';
+import Base from '../layouts/Base.astro';
+import IntroBox from '../components/IntroBox.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import PostRow from '../components/PostRow.astro';
+import ProjectRow from '../components/ProjectRow.astro';
+import { projects } from '../data/projects';
+import { getPosts } from '../lib/posts';
+import { site } from '../site';
+
+// The five newest posts show; any older ones sit behind the expand toggle.
+const allPosts = await getPosts();
+const posts = allPosts.slice(0, 5);
+const morePosts = allPosts.slice(5);
+
+// The Résumé link appears once public/resume.pdf exists.
+const hasResume = fs.existsSync(path.join(process.cwd(), 'public', 'resume.pdf'));
+
+const links = [
+  { label: 'GitHub', href: site.links.github },
+  { label: 'LinkedIn', href: site.links.linkedin },
+  { label: 'Email', href: `mailto:${site.email}` },
+  { label: 'Guestbook', href: '/guestbook/' },
+  ...(hasResume ? [{ label: 'Résumé', href: '/resume.pdf' }] : []),
+];
+---
+
+<Base
+  jsonLd={{
+    '@type': 'Person',
+    name: site.name,
+    url: site.url,
+    description: site.description,
+    affiliation: { '@type': 'CollegeOrUniversity', name: 'Cornell University' },
+    sameAs: [site.links.github, site.links.linkedin],
+  }}
+>
+  <IntroBox />
+
+  <section aria-labelledby="projects">
+    <SectionHeading id="projects" href="/projects/">projects</SectionHeading>
+    <ul class="rows">
+      {projects.map((project) => <ProjectRow project={project} />)}
+    </ul>
+  </section>
+
+  <section aria-labelledby="writing">
+    <SectionHeading id="writing" href="/writing/">writing</SectionHeading>
+    <ul class="rows">
+      {posts.map((post) => <PostRow post={post} />)}
+    </ul>
+    {
+      morePosts.length > 0 && (
+        <>
+          <ul class="rows" id="more-writing" hidden>
+            {morePosts.map((post) => (
+              <PostRow post={post} />
+            ))}
+          </ul>
+          <button
+            class="more-toggle"
+            type="button"
+            aria-controls="more-writing"
+            aria-expanded="false"
+            aria-label={`Show ${morePosts.length} more`}
+            hidden
+          >
+            <span class="more-caret" aria-hidden="true">^</span>
+          </button>
+        </>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="links">
+    <SectionHeading id="links">links</SectionHeading>
+    <ul class="inline-list">
+      {
+        links.map((link) => (
+          <li>
+            <a href={link.href} data-email-popup={link.label === 'Email' ? '' : undefined}>{link.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <EmailDialog />
+</Base>
+
+<script>
+  // Expand/collapse the older posts. Without JS the toggle stays hidden; the heading links to all writing.
+  const toggle = document.querySelector<HTMLButtonElement>('.more-toggle');
+  const more = document.getElementById('more-writing');
+  if (toggle && more) {
+    const count = more.children.length;
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      more.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Show fewer' : `Show ${count} more`);
+    });
+  }
+</script>
+
+<style>
+  /* An upside-down ^ under the list; it flips upright once the list is open. */
+  .more-toggle {
+    display: block;
+    margin: 0 0 0 11ch;
+    padding: 0 1ch;
+    border: 0;
+    background: none;
+    color: var(--dim);
+    font: inherit;
+    line-height: var(--lh);
+    cursor: pointer;
+  }
+  .more-toggle:hover,
+  .more-toggle:focus-visible {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .more-caret {
+    display: inline-block;
+    transform: rotate(180deg);
+  }
+  .more-toggle[aria-expanded='true'] .more-caret {
+    transform: none;
+  }
+</style>

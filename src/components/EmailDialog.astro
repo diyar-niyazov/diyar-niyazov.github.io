@@ -1,0 +1,70 @@
+---
+// The popup behind every Email / "Reply via email" link: a native <dialog> in the middle of the screen.
+// It shows no address; "copy" puts it on the clipboard and "open mail app" uses the link that was clicked.
+import { site } from '../site';
+---
+
+<dialog id="email-dialog" class="email-dialog" aria-labelledby="email-title" data-no-letters data-address={site.email}>
+  <p id="email-title" class="email-title">email</p>
+  <p class="email-text">Send me a message.</p>
+  <div class="email-actions">
+    <button type="button" id="email-copy">copy address</button>
+    <a class="email-open" id="email-open" href={`mailto:${site.email}`}>open mail app</a>
+    <button type="button" id="email-close">close</button>
+  </div>
+  <p class="email-note dim" id="email-note" role="status" aria-live="polite"></p>
+</dialog>
+
+<script>
+  import '../scripts/email-popup';
+</script>
+
+<style is:global>
+  /* The email popup: a native <dialog>, so it centers, dims the page, traps focus and closes on Esc. */
+  .email-dialog {
+    margin: auto;
+    padding: calc(var(--lh) / 2 - 1px) calc(2ch - 1px);
+    width: min(calc(100vw - 4ch), 52ch);
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+  }
+  .email-dialog::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+  .email-title {
+    font-weight: 700;
+  }
+  .email-text {
+    margin-top: var(--lh);
+  }
+  .email-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 2ch;
+    margin-top: var(--lh);
+  }
+  .email-dialog button {
+    min-height: var(--lh);
+    padding: 0 2ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    line-height: calc(var(--lh) - 2px);
+    cursor: pointer;
+  }
+  .email-dialog button:hover,
+  .email-dialog button:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    outline: none;
+  }
+  .email-note {
+    min-height: var(--lh);
+    margin-top: calc(var(--lh) / 2);
+  }
+</style>

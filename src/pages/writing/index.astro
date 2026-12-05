@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import MdTable from '../../components/MdTable.astro';
+import MdRow from '../../components/MdRow.astro';
+import { getPosts, isDraft, isoDate, postUrl } from '../../lib/posts';
+import { site } from '../../site';
+
+const posts = await getPosts();
+---
+
+<Base title="Writing" description={`Everything ${site.name} has written.`} ogImage="/og/writing.png">
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="visually-hidden">Writing</h1>
+
+  <MdTable title="writing">
+    {
+      posts.map((post) => (
+        <MdRow>
+          <span class="post">
+            <time class="dim" datetime={isoDate(post.data.date)}>{isoDate(post.data.date)}</time>
+            <span>
+              <a href={postUrl(post)}>{post.data.title}</a>
+              {isDraft(post) && <span class="dim"> (draft)</span>}
+            </span>
+          </span>
+        </MdRow>
+      ))
+    }
+  </MdTable>
+</Base>
+
+<style>
+  .post {
+    display: flex;
+    gap: 2ch;
+  }
+  time {
+    flex: none;
+  }
+</style>

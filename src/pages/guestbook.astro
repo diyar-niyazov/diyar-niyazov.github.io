@@ -1,0 +1,290 @@
+---
+import Base from '../layouts/Base.astro';
+import MdTable from '../components/MdTable.astro';
+import { GUESTBOOK_API, TURNSTILE_SITE_KEY } from '../data/guestbook';
+import { site } from '../site';
+---
+
+<Base title="Guestbook" description={`Sign the guestbook on ${site.name}'s site.`}>
+  <p><a href="/">{site.name}</a></p>
+  <h1 class="visually-hidden">Guestbook</h1>
+
+  <p class="row-desc intro-note">Please sign my guestbook!</p>
+
+  <form id="gb-form" class="gb-form" novalidate data-api={GUESTBOOK_API} data-sitekey={TURNSTILE_SITE_KEY}>
+    <label>name <span class="dim">(optional)</span> <input name="name" type="text" maxlength="60" autocomplete="name" /></label>
+    <label>email <span class="dim">(optional, private, never shown)</span> <input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+    <label>website <span class="dim">(optional)</span> <input name="website" type="text" maxlength="200" inputmode="url" autocomplete="url" placeholder="example.com" /></label>
+    <label>message <span class="dim">(optional)</span> <textarea name="message" maxlength="1000" rows="5"></textarea></label>
+    <label>image <span class="dim">(optional)</span> <input name="image" id="gb-image" type="file" accept="image/*" /></label>
+    <div class="gb-hp" aria-hidden="true"><label>company <input name="company" type="text" tabindex="-1" autocomplete="off" /></label></div>
+    <div id="gb-turnstile"></div>
+    <p class="gb-actions"><button type="submit" id="gb-submit">sign</button> <span id="gb-status" class="dim" role="status" aria-live="polite"></span></p>
+  </form>
+
+  <MdTable title="guestbook" />
+</Base>
+
+<style>
+  .intro-note {
+    margin-top: var(--lh);
+  }
+  .gb-form {
+    display: grid;
+    gap: var(--lh) 0;
+    margin-top: var(--lh);
+    width: min(100%, 64ch);
+  }
+  .gb-form label {
+    display: block;
+  }
+  .gb-form input[type='text'],
+  .gb-form input[type='email'],
+  .gb-form textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0;
+    padding: 0 1ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    line-height: calc(var(--lh) - 2px);
+    border-radius: 0;
+  }
+  .gb-form textarea {
+    resize: vertical;
+    min-height: calc(var(--lh) * 5);
+  }
+  .gb-form input[type='file'] {
+    display: block;
+    color: var(--dim);
+    font: inherit;
+  }
+  .gb-form input:focus-visible,
+  .gb-form textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .gb-form button {
+    min-height: var(--lh);
+    padding: 0 2ch;
+    border: 1px solid var(--rule);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    line-height: calc(var(--lh) - 2px);
+    cursor: pointer;
+  }
+  .gb-form button:hover:not(:disabled),
+  .gb-form button:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    outline: none;
+  }
+  .gb-form button:disabled {
+    color: var(--dim);
+    cursor: default;
+  }
+  /* Honeypot: off-screen, not display:none (some bots skip hidden fields, humans never see it). */
+  .gb-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .gb-actions {
+    display: flex;
+    align-items: center;
+    gap: 2ch;
+  }
+  .error {
+    color: var(--error);
+  }
+</style>
+
+<style is:global>
+  /* Entries are added by script, so these classes are not scoped. */
+  .gb-entry {
+    display: block;
+    max-width: 60ch;
+  }
+  .gb-entry .gb-meta {
+    display: block;
+  }
+  .gb-entry .gb-msg {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .gb-entry img {
+    display: block;
+    max-width: min(100%, 40ch);
+    max-height: calc(var(--lh) * 14);
+    margin-top: calc(var(--lh) / 2);
+    border: 1px solid var(--rule);
+  }
+</style>
+
+<script>
+  const form = document.getElementById('gb-form') as HTMLFormElement;
+  const api = form.dataset.api!;
+  const siteKey = form.dataset.sitekey!;
+  const statusEl = document.getElementById('gb-status')!;
+  const submit = document.getElementById('gb-submit') as HTMLButtonElement;
+  const loadedAt = Date.now();
+  const MAX_UPLOAD = 700 * 1024; // the server accepts up to 800 KB
+
+  // ---- Turnstile (spam check) ----
+  declare global {
+    interface Window {
+      turnstile?: { render: (el: string | HTMLElement, o: Record<string, unknown>) => string; reset: (id?: string) => void };
+    }
+  }
+  let widgetId: string | undefined;
+  const ts = document.createElement('script');
+  ts.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  ts.async = true;
+  ts.onload = () => {
+    widgetId = window.turnstile?.render('#gb-turnstile', { sitekey: siteKey, theme: 'dark' });
+  };
+  document.head.append(ts);
+
+  // ---- Shrink a photo in the browser, so big camera photos are fine ----
+  async function shrink(file: File): Promise<Blob> {
+    const bmp = await createImageBitmap(file);
+    let scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    let quality = 0.85;
+    for (let i = 0; i < 12; i++) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * scale));
+      c.height = Math.max(1, Math.round(bmp.height * scale));
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      let blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', quality));
+      if (!blob || blob.type !== 'image/webp') blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', quality));
+      if (blob && blob.size <= MAX_UPLOAD) return blob;
+      if (quality > 0.55) quality -= 0.1;
+      else scale *= 0.8;
+    }
+    throw new Error('too big');
+  }
+
+  const say = (text: string, error = false) => {
+    statusEl.textContent = text;
+    statusEl.classList.toggle('error', error);
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    submit.disabled = true;
+    say('sending...');
+    try {
+      const data = new FormData(form);
+      data.set('t', String(loadedAt));
+      const file = data.get('image');
+      if (file instanceof File && file.size > 0) {
+        const keep = /^image\/(gif|png|webp|avif|jpeg)$/.test(file.type);
+        if (file.type === 'image/gif' && file.size > MAX_UPLOAD) {
+          say('That GIF is over 700 KB. Try a smaller one (shrinking would stop it animating).', true);
+          submit.disabled = false;
+          return;
+        }
+        say(keep && file.size <= MAX_UPLOAD ? 'sending...' : 'shrinking image...');
+        try {
+          // Small files go up untouched (keeps GIF animation); big ones are shrunk to fit.
+          if (!(keep && file.size <= MAX_UPLOAD)) data.set('image', await shrink(file), 'photo');
+        } catch {
+          say('Could not read that image. Try a JPG, PNG, WebP or GIF.', true);
+          submit.disabled = false;
+          return;
+        }
+      } else {
+        data.delete('image');
+      }
+      const res = await fetch(`${api}/api/sign`, { method: 'POST', body: data });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (out.ok) {
+        form.reset();
+        say('I read every one and approve them by hand before they show up here.');
+      } else {
+        say(out.error ?? 'Something went wrong. Try again.', true);
+      }
+    } catch {
+      say('Could not reach the guestbook. Try again in a minute.', true);
+    }
+    window.turnstile?.reset(widgetId);
+    submit.disabled = false;
+  });
+
+  // ---- Approved entries ----
+  type Entry = { id: string; name: string; website: string | null; message: string; created: number; image: string | null };
+  const table = document.querySelector('.md-table')!;
+  const bottom = table.querySelector('.md-line.bottom')!;
+
+  function addRow(build: (cell: HTMLElement) => void) {
+    const line = document.createElement('div');
+    line.className = 'md-line';
+    line.setAttribute('aria-hidden', 'true');
+    line.innerHTML = '<span class="fill"></span>';
+    const row = document.createElement('div');
+    row.className = 'md-row';
+    row.setAttribute('role', 'row');
+    const cell = document.createElement('span');
+    cell.className = 'cell';
+    cell.setAttribute('role', 'cell');
+    build(cell);
+    row.append(cell);
+    bottom.before(line, row);
+  }
+
+  const isoDate = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+
+  // Everything below uses textContent / properties, never innerHTML, so entry text can never run as HTML.
+  function render(list: Entry[]) {
+    if (!list.length) return addRow((c) => c.append(Object.assign(document.createElement('span'), { className: 'dim', textContent: 'no entries yet, be the first' })));
+    for (const entry of list) {
+      addRow((cell) => {
+        const box = document.createElement('span');
+        box.className = 'gb-entry';
+        const meta = document.createElement('span');
+        meta.className = 'gb-meta';
+        let nameEl: HTMLElement;
+        if (entry.website && /^https?:\/\//i.test(entry.website)) {
+          const a = document.createElement('a');
+          a.href = entry.website;
+          a.rel = 'nofollow noopener ugc';
+          a.target = '_blank';
+          nameEl = a;
+        } else nameEl = document.createElement('span');
+        nameEl.textContent = entry.name;
+        const date = document.createElement('span');
+        date.className = 'dim';
+        date.textContent = `  ${isoDate(entry.created)}`;
+        meta.append(nameEl, date);
+        box.append(meta);
+        if (entry.message) {
+          const msg = document.createElement('span');
+          msg.className = 'gb-msg';
+          msg.textContent = entry.message;
+          box.append(msg);
+        }
+        if (entry.image) {
+          const img = document.createElement('img');
+          img.src = `${api}${entry.image}`;
+          img.alt = `Photo from ${entry.name}`;
+          img.loading = 'lazy';
+          box.append(img);
+        }
+        cell.append(box);
+      });
+    }
+  }
+
+  fetch(`${api}/api/entries`)
+    .then((r) => r.json() as Promise<Entry[]>)
+    .then(render)
+    .catch(() => addRow((c) => c.append(Object.assign(document.createElement('span'), { className: 'dim', textContent: 'could not load entries' }))));
+</script>

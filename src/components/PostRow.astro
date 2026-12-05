@@ -1,0 +1,20 @@
+---
+import { isoDate, isDraft, monthDay, postUrl, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  /** "full" = 2026-11-02, "short" = 11-02 (used under year headings). */
+  date?: 'full' | 'short';
+}
+
+const { post, date = 'full' } = Astro.props;
+const dateText = date === 'full' ? isoDate(post.data.date) : monthDay(post.data.date);
+---
+
+<li class="row" style={`--key: ${date === 'short' ? 7 : 12}ch`}>
+  <time class="row-key" datetime={isoDate(post.data.date)}>{dateText}</time>
+  <span>
+    <a href={postUrl(post)}>{post.data.title}</a>
+    {isDraft(post) && <span class="dim"> (draft)</span>}
+  </span>
+</li>

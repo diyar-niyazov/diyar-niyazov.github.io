@@ -1,0 +1,26 @@
+/* Colors come from the Kitty terminal theme. Dark only. */
+:root {
+  --bg: #131318;
+  --fg: #e4e1e9;
+  --fg-2: #c7c5d0;
+  --dim: #8e8c98;
+  --rule: #46464f;
+  --accent: #bfc2ff;
+  --carnelian: #e23744;   /* Cornell carnelian, lifted a little so it reads on the dark background */
+  --on-accent: #272b60;
+  --code: #e0e0ff;
+  --error: #ffb4ab;
+  --select-bg: #c5c4dd;
+  --select-fg: #2e2f42;
+
+  /* The grid: one line tall, one character wide. Every distance is a whole number of these. */
+  --lh: 1.5rem;
+  --font: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --column: 80ch;
+  /* Embedded sites, videos and photos break out of the text column and take most of the window.
+     --sbw is the scrollbar width, set by scripts/wide-media.ts so 100vw never causes sideways scroll. */
+  --wide: min(calc(100vw - var(--sbw, 0px) - 2 * var(--gutter)), 150ch);
+  --gutter: round(down, clamp(2ch, 8vw, 12ch), 1ch);
+
+  color-scheme: dark;
+}

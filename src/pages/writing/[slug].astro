@@ -1,0 +1,126 @@
+---
+import 'katex/dist/katex.min.css';
+import '../../styles/prose.css';
+import '../../styles/code.css';
+import { render } from 'astro:content';
+import EmailDialog from '../../components/EmailDialog.astro';
+import Base from '../../layouts/Base.astro';
+import Toc from '../../components/Toc.astro';
+import CodeCopy from '../../components/CodeCopy.astro';
+import { excerpt, getPosts, isDraft, isoDate, postUrl, tocHeadings, type Post } from '../../lib/posts';
+import { site } from '../../site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    // Posts are newest first, so the next index is the older post.
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = tocHeadings(post, headings);
+const { title, date, updated, description, link } = post.data;
+const linkLabel = link ? link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '';
+// Search snippet: the post's description, or else its opening text.
+const summary = description ?? excerpt(post.body ?? '');
+const url = new URL(postUrl(post), site.url).href;
+const jsonLd = {
+  '@type': 'BlogPosting',
+  headline: title,
+  description: summary,
+  datePublished: isoDate(date),
+  ...(updated && { dateModified: isoDate(updated) }),
+  url,
+  mainEntityOfPage: url,
+  image: new URL(`/og/${post.id}.png`, site.url).href,
+  author: { '@type': 'Person', name: site.name, url: site.url },
+};
+const replyHref = `mailto:${site.email}?subject=${encodeURIComponent(`Re: ${title}`)}`;
+---
+
+<Base title={title} description={summary} ogImage={`/og/${post.id}.png`} ogType="article" jsonLd={jsonLd}>
+  <article>
+    <p><a href="/">{site.name}</a></p>
+
+    <header class="post-header">
+      <h1>{title}</h1>
+      <p class="dim">
+        <time datetime={isoDate(date)}>{isoDate(date)}</time>
+        {updated && <span>&nbsp; updated <time datetime={isoDate(updated)}>{isoDate(updated)}</time></span>}
+        {isDraft(post) && <span>&nbsp; draft</span>}
+      </p>
+      {link && <p class="post-link"><a href={link}>{linkLabel}</a></p>}
+      <hr />
+    </header>
+
+    <Toc headings={toc} />
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+
+  <nav class="post-nav" aria-label="More writing">
+    <ul class="post-nav-adjacent">
+      {
+        older && (
+          <li>
+            <a href={postUrl(older)} rel="prev">
+              ← {older.data.title}
+            </a>
+          </li>
+        )
+      }
+      {
+        newer && (
+          <li class="newer">
+            <a href={postUrl(newer)} rel="next">
+              {newer.data.title} →
+            </a>
+          </li>
+        )
+      }
+    </ul>
+    <ul class="inline-list">
+      <li><a href="/writing/">All writing</a></li>
+      <li><a href={replyHref} data-email-popup>Reply via email</a></li>
+    </ul>
+  </nav>
+
+  <CodeCopy />
+  <EmailDialog />
+</Base>
+
+<style>
+  .post-header {
+    margin-top: calc(var(--lh) * 2);
+  }
+  .post-nav {
+    margin-top: calc(var(--lh) * 3);
+  }
+  .post-nav-adjacent {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 2ch;
+    margin: 0 0 var(--lh);
+    padding: 0;
+    list-style: none;
+  }
+  .post-nav-adjacent:empty {
+    display: none;
+  }
+  .newer {
+    margin-left: auto;
+    text-align: right;
+  }
+</style>

@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found" notFound>
+  <h1 class="not-found" data-no-letters>404</h1>
+  <p><a href="/">Go home</a></p>
+</Base>
+
+<style>
+  /* A big "404", still on the line grid: 4 lines tall. Tux says what it means. */
+  .not-found {
+    color: var(--carnelian);   /* always red: no hover effect (data-no-letters keeps it out of the per-letter script) */
+    font-size: 5rem;
+    font-weight: 700;
+    line-height: calc(var(--lh) * 4);
+    letter-spacing: -0.02em;
+  }
+</style>

@@ -1,0 +1,56 @@
+/* Code blocks: a thin box, with the language label sitting on the top border. */
+
+.prose pre {
+  padding: calc(var(--lh) - 1px) calc(2ch - 1px);
+  border: 1px solid var(--rule);
+  background-color: transparent !important;
+  overflow-x: auto;
+  tab-size: 2;
+}
+.prose pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.code-block {
+  position: relative;
+}
+
+/* Language label; on hover/focus it turns into a copy button. Added by CodeCopy.astro. */
+.code-button {
+  position: absolute;
+  top: 0;
+  right: 2ch;
+  z-index: 1;
+  padding: 0 1ch;
+  border: 0;
+  background: var(--bg);
+  color: var(--dim);
+  font: inherit;
+  line-height: var(--lh);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.code-button .code-copy,
+.code-button .code-copied {
+  display: none;
+}
+.code-block:is(:hover, :focus-within) .code-button .code-lang {
+  display: none;
+}
+.code-block:is(:hover, :focus-within) .code-button .code-copy {
+  display: inline;
+}
+.code-button[data-copied] .code-lang,
+.code-button[data-copied] .code-copy {
+  display: none !important;
+}
+.code-button[data-copied] .code-copied {
+  display: inline;
+}
+.code-button:hover,
+.code-button:focus-visible {
+  background: var(--accent);
+  color: var(--on-accent);
+}
